@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Stable Sports TV</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1622;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .channel-card {
+      background: linear-gradient(180deg, #132538 0%, #0f1f30 100%);
+      border: 1px solid #2b4560;
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .channel-card:hover {
+      border-color: #4f79a3;
+      background: linear-gradient(180deg, #172e45 0%, #12263b 100%);
+    }
+    .channel-card:active { transform: scale(0.96); }
+    .channel-active {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 1.5px rgba(239, 68, 68, 0.55), 0 4px 14px rgba(239, 68, 68, 0.18);
+    }
+    .marquee-wrap {
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      background: linear-gradient(180deg, rgba(11, 22, 36, 0.72) 0%, rgba(7, 15, 25, 0.96) 100%);
+      border-top: 1px solid rgba(79, 121, 163, 0.35);
+      padding: 4px 4px;
+    }
+    .channel-active .marquee-wrap {
+      background: linear-gradient(180deg, rgba(185, 28, 28, 0.28) 0%, rgba(127, 29, 29, 0.45) 100%);
+      border-top-color: rgba(239, 68, 68, 0.6);
+    }
+    .marquee-text {
+      display: inline-block;
+      padding: 0 2px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    .marquee-animate {
+      display: inline-block;
+      padding-left: 100%;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      animation: cardMarquee 9s linear infinite;
+    }
+    @keyframes cardMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .live-dot { animation: pulseDot 1.5s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b1622] text-slate-100">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#0d1b2a]/95 backdrop-blur border-b border-[#223950]">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center shrink-0 shadow-lg shadow-red-600/20">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18v12zM9 10v8l7-4-7-4z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Stable Sports TV</h1>
+          <p id="statusSubtitle" class="text-[10px] sm:text-xs text-slate-400 truncate">চ্যানেল লোড হচ্ছে...</p>
+        </div>
+      </div>
+
+      <button id="refreshListBtn" type="button" title="রিফ্রেশ করুন" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shrink-0">
+        <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>রিফ্রেশ</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 space-y-3 sm:space-y-4">
+
+    <!-- Player Card -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div id="playerWrapper" class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden select-none">
+        <video id="videoPlayer" class="w-full h-full object-contain bg-black" playsinline autoplay></video>
+
+        <!-- Custom Minimal Controls Overlay (replaces ugly native controls) -->
+        <div id="customControls" class="absolute inset-0 z-10 flex flex-col justify-between bg-gradient-to-t from-black/75 via-transparent to-black/25 opacity-0 transition-opacity duration-200 pointer-events-none">
+          <!-- Top subtle bar -->
+          <div class="flex items-center justify-between px-3 py-2">
+            <span id="overlayChannelLabel" class="text-[11px] font-medium text-white/90 truncate drop-shadow"></span>
+            <span id="currentQualityBadge" class="px-1.5 py-0.5 rounded bg-black/55 border border-white/20 text-[10px] font-mono text-white/90">AUTO</span>
+          </div>
+
+          <!-- Center small Play/Pause button -->
+          <div class="flex items-center justify-center">
+            <button id="ctrlPlayPauseBtn" type="button" aria-label="Play or Pause" class="pointer-events-auto w-12 h-12 rounded-full bg-black/55 hover:bg-black/75 border border-white/25 backdrop-blur-sm flex items-center justify-center text-white transition active:scale-95">
+              <svg id="ctrlPauseIcon" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+              </svg>
+              <svg id="ctrlPlayIcon" class="w-6 h-6 hidden ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Bottom compact bar -->
+          <div class="flex items-center justify-between px-3 py-2">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/85 text-white text-[10px] font-semibold uppercase tracking-wide">
+              <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
+              LIVE
+            </span>
+
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <!-- Mute / Unmute -->
+              <button id="ctrlMuteBtn" type="button" aria-label="Mute or Unmute" class="p-1.5 rounded-lg bg-black/50 hover:bg-black/75 text-white/95 transition">
+                <svg id="ctrlVolOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 0 1 0 7.07m2.83-9.9a9 9 0 0 1 0 12.73"/>
+                </svg>
+                <svg id="ctrlVolOffIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm11 4l-6 6m0-6l6 6"/>
+                </svg>
+              </button>
+
+              <!-- Settings (Quality) -->
+              <button id="ctrlQualityBtn" type="button" aria-label="Video Quality" class="p-1.5 rounded-lg bg-black/50 hover:bg-black/75 text-white/95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+
+              <!-- Fullscreen -->
+              <button id="ctrlFullscreenBtn" type="button" aria-label="Fullscreen" class="p-1.5 rounded-lg bg-black/50 hover:bg-black/75 text-white/95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quality Settings Popup -->
+        <div id="qualityMenu" class="hidden absolute right-3 bottom-12 z-30 w-40 rounded-xl bg-[#0d1b2a]/95 backdrop-blur border border-[#2b4560] shadow-2xl overflow-hidden">
+          <div class="px-3 py-2 border-b border-[#223950] flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-200">ভিডিও কোয়ালিটি</span>
+            <button id="closeQualityMenuBtn" type="button" class="text-slate-400 hover:text-white text-xs leading-none">✕</button>
+          </div>
+          <div id="qualityOptions" class="max-h-48 overflow-y-auto py-1">
+            <!-- Quality items injected by JS -->
+          </div>
+        </div>
+
+        <!-- Status / Error Overlay -->
+        <div id="playerOverlay" class="hidden absolute inset-0 bg-black/85 flex flex-col items-center justify-center px-4 text-center gap-2.5 z-20">
+          <div id="overlaySpinner" class="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin hidden"></div>
+          <p id="overlayText" class="text-sm text-slate-100 font-semibold"></p>
+          <p id="overlaySubtext" class="text-xs text-slate-400 max-w-md"></p>
+          <button id="overlayRetryBtn" type="button" class="hidden mt-1 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-semibold transition">
+            আবার চেষ্টা করুন
+          </button>
+        </div>
+      </div>
+
+      <!-- Now Playing Bar -->
+      <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-slate-900 border-t border-slate-800">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 text-[10px] font-semibold uppercase tracking-wide shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 live-dot"></span>
+            LIVE
+          </span>
+          <div class="min-w-0">
+            <h2 id="nowPlayingName" class="text-base sm:text-lg font-bold tracking-tight text-white truncate drop-shadow-sm">একটি চ্যানেল নির্বাচন করুন</h2>
+            <p id="nowPlayingGroup" class="text-[11px] text-slate-400 truncate">—</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="barQualityBtn" type="button" title="কোয়ালিটি সেটিংস" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+          <button id="favCurrentBtn" type="button" title="প্রিয় তালিকায় যোগ করুন" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            <svg id="favCurrentIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 0 0 .95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 0 0-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 0 0-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 0 0-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 0 0 .951-.69l1.519-4.674z"/>
+            </svg>
+          </button>
+          <button id="reloadStreamBtn" type="button" title="রিলোড" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+          <button id="fullscreenBtn" type="button" title="ফুলস্ক্রিন" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Category Filters -->
+    <section class="space-y-2.5">
+      <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6z"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="চ্যানেল খুঁজুন..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-red-500 focus:outline-none text-sm text-slate-100 placeholder-slate-500" />
+        </div>
+        <div class="text-xs text-slate-400 shrink-0 px-1">
+          মোট চ্যানেল: <span id="channelCount" class="font-semibold text-slate-200">0</span>
+        </div>
+      </div>
+
+      <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Categories injected by JS -->
+      </div>
+    </section>
+
+    <!-- Channel Grid -->
+    <section>
+      <div id="channelGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-1.5 sm:gap-2">
+        <!-- Channels injected by JS -->
+      </div>
+      <div id="emptyState" class="hidden py-12 px-4 text-center bg-slate-900/50 border border-slate-800/80 rounded-2xl space-y-2">
+        <p id="emptyTitle" class="text-sm text-slate-300 font-medium">কোনো চ্যানেল পাওয়া যায়নি</p>
+        <p id="emptySub" class="text-xs text-slate-500">অন্য কিছু লিখে খুঁজুন অথবা রিফ্রেশ বাটনে চাপুন।</p>
+        <button id="retryLoadBtn" type="button" class="hidden mt-2 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition">আবার চেষ্টা করুন</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/70 py-3 px-4 text-center text-[11px] text-slate-500">
+    Stable Sports TV · দ্রুত ও হালকা HLS (`.m3u8`) প্লেয়ার
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-800 border border-slate-600 text-xs font-medium text-white shadow-xl opacity-0 transition-opacity duration-200"></div>
+
+  <script>
+    // Pre-configured encoded source (hidden from UI)
+    const _src = "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL3N0YWJsZXNwb3J0czcxMS1odWUvc3RhYmxlLXNwb3J0cy1pcHR2L3JlZnMvaGVhZHMvbWFpbi9TVEFCTEUtU1BPUlRTJTIwVFYubTN1";
+    const getPlaylistSource = () => atob(_src);
+
+    // Prevent casual right-click inspect
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    const storage = {
+      get(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+    };
+
+    // App State
+    let channels = [];
+    let selectedCategory = "সব";
+    let searchQuery = "";
+    let currentChannel = null;
+    let favorites = new Set(storage.get("ss_tv_favorites", []));
+    let hlsInstance = null;
+    let toastTimer = null;
+    let controlsTimer = null;
+    let selectedQualityLevel = -1; // -1 = Auto
+
+    // DOM Elements
+    const playerWrapper = document.getElementById("playerWrapper");
+    const videoEl = document.getElementById("videoPlayer");
+    const customControls = document.getElementById("customControls");
+    const overlayChannelLabel = document.getElementById("overlayChannelLabel");
+    const currentQualityBadge = document.getElementById("currentQualityBadge");
+    const ctrlPlayPauseBtn = document.getElementById("ctrlPlayPauseBtn");
+    const ctrlPauseIcon = document.getElementById("ctrlPauseIcon");
+    const ctrlPlayIcon = document.getElementById("ctrlPlayIcon");
+    const ctrlMuteBtn = document.getElementById("ctrlMuteBtn");
+    const ctrlVolOnIcon = document.getElementById("ctrlVolOnIcon");
+    const ctrlVolOffIcon = document.getElementById("ctrlVolOffIcon");
+    const ctrlQualityBtn = document.getElementById("ctrlQualityBtn");
+    const ctrlFullscreenBtn = document.getElementById("ctrlFullscreenBtn");
+    const barQualityBtn = document.getElementById("barQualityBtn");
+    const qualityMenu = document.getElementById("qualityMenu");
+    const qualityOptions = document.getElementById("qualityOptions");
+    const closeQualityMenuBtn = document.getElementById("closeQualityMenuBtn");
+    const playerOverlay = document.getElementById("playerOverlay");
+    const overlaySpinner = document.getElementById("overlaySpinner");
+    const overlayText = document.getElementById("overlayText");
+    const overlaySubtext = document.getElementById("overlaySubtext");
+    const overlayRetryBtn = document.getElementById("overlayRetryBtn");
+
+    const nowPlayingName = document.getElementById("nowPlayingName");
+    const nowPlayingGroup = document.getElementById("nowPlayingGroup");
+    const favCurrentBtn = document.getElementById("favCurrentBtn");
+    const favCurrentIcon = document.getElementById("favCurrentIcon");
+    const reloadStreamBtn = document.getElementById("reloadStreamBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const refreshListBtn = document.getElementById("refreshListBtn");
+    const retryLoadBtn = document.getElementById("retryLoadBtn");
+    const searchInput = document.getElementById("searchInput");
+    const categoryBar = document.getElementById("categoryBar");
+    const channelGrid = document.getElementById("channelGrid");
+    const emptyState = document.getElementById("emptyState");
+    const emptyTitle = document.getElementById("emptyTitle");
+    const emptySub = document.getElementById("emptySub");
+    const channelCount = document.getElementById("channelCount");
+    const statusSubtitle = document.getElementById("statusSubtitle");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("opacity-0");
+      toastEl.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("opacity-100");
+        toastEl.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    function setOverlay(visible, text = "", subtext = "", spinning = false, showRetry = false) {
+      if (!visible) {
+        playerOverlay.classList.add("hidden");
+        return;
+      }
+      playerOverlay.classList.remove("hidden");
+      overlayText.textContent = text;
+      overlaySubtext.textContent = subtext;
+      overlaySpinner.classList.toggle("hidden", !spinning);
+      overlayRetryBtn.classList.toggle("hidden", !showRetry);
+    }
+
+    // Parse M3U and keep ONLY direct .m3u8 streams (skip .mpd & Referer-locked links)
+    function parseM3U(content) {
+      const lines = content.split(/\r?\n/);
+      const parsed = [];
+      let pending = null;
+      let skipNext = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (line.startsWith("#EXTINF:")) {
+          const commaIdx = line.lastIndexOf(",");
+          const meta = commaIdx !== -1 ? line.slice(0, commaIdx) : line;
+          const name = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "অজানা চ্যানেল";
+          const logoMatch = meta.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = meta.match(/group-title="([^"]*)"/i);
+
+          pending = {
+            name: name || "অজানা চ্যানেল",
+            logo: logoMatch ? logoMatch[1].trim() : "",
+            group: groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : "অন্যান্য"
+          };
+          skipNext = false;
+        } else if (line.startsWith("#EXTVLCOPT:") || line.startsWith("#KODIPROP:")) {
+          const lower = line.toLowerCase();
+          if (lower.includes("http-referrer=") || lower.includes("license_key=")) {
+            skipNext = true;
+          }
+        } else if (!line.startsWith("#")) {
+          if (pending && !skipNext && /^https?:\/\//i.test(line)) {
+            const hasPipeHeader = line.includes("|");
+            const cleanUrl = line.split("|")[0].trim();
+            const isM3u8 = /\.m3u8(\?|$)/i.test(cleanUrl);
+
+            if (isM3u8 && !hasPipeHeader) {
+              parsed.push({
+                id: `ch-${parsed.length + 1}`,
+                name: pending.name,
+                group: pending.group,
+                logo: pending.logo,
+                url: cleanUrl
+              });
+            }
+          }
+          pending = null;
+          skipNext = false;
+        }
+      }
+      return parsed;
+    }
+
+    function getInitials(name) {
+      const clean = (name || "TV").replace(/[^a-zA-Z0-9\u0980-\u09FF\s]/g, "").trim();
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase() || "TV";
+    }
+
+    function getFavKey(ch) {
+      return ch.id + ":" + ch.name;
+    }
+
+    function updateFavIcon() {
+      const isFav = currentChannel && favorites.has(getFavKey(currentChannel));
+      if (isFav) {
+        favCurrentIcon.setAttribute("fill", "#facc15");
+        favCurrentIcon.setAttribute("stroke", "#facc15");
+      } else {
+        favCurrentIcon.setAttribute("fill", "none");
+        favCurrentIcon.setAttribute("stroke", "currentColor");
+      }
+    }
+
+    function attemptPlay() {
+      videoEl.play().catch(() => {
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      });
+    }
+
+    function syncPlayPauseUI() {
+      const paused = videoEl.paused;
+      ctrlPauseIcon.classList.toggle("hidden", paused);
+      ctrlPlayIcon.classList.toggle("hidden", !paused);
+    }
+
+    function syncMuteUI() {
+      const muted = videoEl.muted || videoEl.volume === 0;
+      ctrlVolOnIcon.classList.toggle("hidden", muted);
+      ctrlVolOffIcon.classList.toggle("hidden", !muted);
+    }
+
+    function showControlsTemporarily(ms = 2800) {
+      customControls.classList.remove("opacity-0", "pointer-events-none");
+      customControls.classList.add("opacity-100");
+      clearTimeout(controlsTimer);
+      if (!videoEl.paused && qualityMenu.classList.contains("hidden")) {
+        controlsTimer = setTimeout(() => {
+          customControls.classList.remove("opacity-100");
+          customControls.classList.add("opacity-0", "pointer-events-none");
+        }, ms);
+      }
+    }
+
+    function hideControls() {
+      clearTimeout(controlsTimer);
+      if (qualityMenu.classList.contains("hidden")) {
+        customControls.classList.remove("opacity-100");
+        customControls.classList.add("opacity-0", "pointer-events-none");
+      }
+    }
+
+    function toggleFullscreen() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (playerWrapper.requestFullscreen) {
+        playerWrapper.requestFullscreen().catch(() => {
+          if (videoEl.webkitEnterFullscreen) videoEl.webkitEnterFullscreen();
+        });
+      } else if (videoEl.webkitEnterFullscreen) {
+        videoEl.webkitEnterFullscreen();
+      }
+    }
+
+    function renderQualityMenu() {
+      qualityOptions.innerHTML = "";
+      const levels = (hlsInstance && Array.isArray(hlsInstance.levels)) ? hlsInstance.levels : [];
+
+      const addOption = (label, levelIndex) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = selectedQualityLevel === levelIndex;
+        btn.className = `w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+          active ? "bg-red-600/20 text-red-400 font-semibold" : "text-slate-200 hover:bg-slate-800/80"
+        }`;
+        btn.innerHTML = `<span>${label}</span><span>${active ? "✓" : ""}</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedQualityLevel = levelIndex;
+          if (hlsInstance) {
+            hlsInstance.currentLevel = levelIndex;
+          }
+          currentQualityBadge.textContent = levelIndex === -1 ? "AUTO" : label.toUpperCase();
+          renderQualityMenu();
+          qualityMenu.classList.add("hidden");
+          showControlsTemporarily(2000);
+          showToast(`কোয়ালিটি: ${label}`);
+        });
+        qualityOptions.appendChild(btn);
+      };
+
+      addOption("Auto", -1);
+
+      if (levels.length === 0) {
+        const note = document.createElement("div");
+        note.className = "px-3 py-2 text-[11px] text-slate-400 border-t border-[#223950]";
+        note.textContent = "এই চ্যানেলে একটি ফিক্সড কোয়ালিটি আছে।";
+        qualityOptions.appendChild(note);
+        return;
+      }
+
+      // Deduplicate and sort highest -> lowest
+      const seen = new Set();
+      const sorted = levels
+        .map((lvl, idx) => ({ idx, height: lvl.height || 0, bitrate: lvl.bitrate || 0 }))
+        .sort((a, b) => (b.height - a.height) || (b.bitrate - a.bitrate));
+
+      sorted.forEach((item) => {
+        const label = item.height
+          ? `${item.height}p`
+          : `${Math.round(item.bitrate / 1000)} kbps`;
+        if (!seen.has(label)) {
+          seen.add(label);
+          addOption(label, item.idx);
+        }
+      });
+    }
+
+    function toggleQualityMenu() {
+      const opening = qualityMenu.classList.contains("hidden");
+      if (opening) {
+        renderQualityMenu();
+        qualityMenu.classList.remove("hidden");
+        showControlsTemporarily(10000);
+      } else {
+        qualityMenu.classList.add("hidden");
+        showControlsTemporarily(2500);
+      }
+    }
+
+    function playChannel(channel) {
+      if (!channel) return;
+      currentChannel = channel;
+      nowPlayingName.textContent = channel.name;
+      nowPlayingGroup.textContent = channel.group;
+      overlayChannelLabel.textContent = channel.name;
+      selectedQualityLevel = -1;
+      currentQualityBadge.textContent = "AUTO";
+      qualityMenu.classList.add("hidden");
+      updateFavIcon();
+      renderChannels();
+
+      setOverlay(true, `${channel.name} লোড হচ্ছে...`, "", true, false);
+
+      if (hlsInstance) {
+        try { hlsInstance.destroy(); } catch (e) {}
+        hlsInstance = null;
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+
+      const url = channel.url;
+      if (typeof Hls !== "undefined" && Hls.isSupported()) {
+        hlsInstance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          manifestLoadingMaxRetry: 3
+        });
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(videoEl);
+
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          setOverlay(false);
+          renderQualityMenu();
+          attemptPlay();
+          syncPlayPauseUI();
+          syncMuteUI();
+        });
+
+        hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hlsInstance.recoverMediaError();
+            } else {
+              setOverlay(true, "চ্যানেলটি এখন অফলাইন", "অন্য একটি চ্যানেল চেষ্টা করুন বা রিলোড দিন।", false, true);
+            }
+          }
+        });
+      } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+        videoEl.src = url;
+        videoEl.addEventListener("loadedmetadata", () => {
+          setOverlay(false);
+          attemptPlay();
+        }, { once: true });
+        videoEl.addEventListener("error", () => {
+          setOverlay(true, "চ্যানেলটি এখন অফলাইন", "অন্য একটি চ্যানেল চেষ্টা করুন বা রিলোড দিন।", false, true);
+        }, { once: true });
+      } else {
+        setOverlay(true, "ব্রাউজার সাপোর্ট করছে না", "আপডেটেড Chrome বা Safari ব্যবহার করুন।", false, false);
+      }
+    }
+
+    function getCategories() {
+      const set = new Set(["সব", "প্রিয়"]);
+      channels.forEach((c) => set.add(c.group));
+      return Array.from(set);
+    }
+
+    function renderCategories() {
+      const cats = getCategories();
+      if (!cats.includes(selectedCategory)) selectedCategory = "সব";
+
+      categoryBar.innerHTML = "";
+      cats.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = cat === selectedCategory;
+        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+          active
+            ? "bg-red-600 text-white border-red-500 shadow shadow-red-600/30"
+            : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+        }`;
+        btn.textContent = cat === "প্রিয়" ? `★ প্রিয় (${favorites.size})` : cat;
+        btn.addEventListener("click", () => {
+          selectedCategory = cat;
+          renderCategories();
+          renderChannels();
+        });
+        categoryBar.appendChild(btn);
+      });
+    }
+
+    function getFilteredChannels() {
+      const q = searchQuery.trim().toLowerCase();
+      return channels.filter((c) => {
+        const matchCat =
+          selectedCategory === "সব" ||
+          (selectedCategory === "প্রিয়" ? favorites.has(getFavKey(c)) : c.group === selectedCategory);
+        const matchQuery = !q || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+    }
+
+    function renderChannels() {
+      const list = getFilteredChannels();
+      channelCount.textContent = String(list.length);
+      channelGrid.innerHTML = "";
+
+      if (list.length === 0) {
+        emptyState.classList.remove("hidden");
+        if (channels.length === 0) {
+          emptyTitle.textContent = "চ্যানেল তালিকা লোড করা যায়নি";
+          emptySub.textContent = "ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন।";
+          retryLoadBtn.classList.remove("hidden");
+        } else {
+          emptyTitle.textContent = "কোনো চ্যানেল পাওয়া যায়নি";
+          emptySub.textContent = "অন্য কিছু লিখে খুঁজুন অথবা অন্য ক্যাটাগরি নির্বাচন করুন।";
+          retryLoadBtn.classList.add("hidden");
+        }
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      list.forEach((ch) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        const isActive = currentChannel && currentChannel.id === ch.id;
+        const isFav = favorites.has(getFavKey(ch));
+        card.className = `channel-card rounded-lg pt-2 flex flex-col items-center justify-between gap-1.5 relative overflow-hidden ${
+          isActive ? "channel-active" : ""
+        }`;
+
+        if (isFav) {
+          const star = document.createElement("span");
+          star.className = "absolute top-1 right-1 text-yellow-400 text-[10px] leading-none z-10 drop-shadow";
+          star.textContent = "★";
+          card.appendChild(star);
+        }
+
+        const logoBox = document.createElement("div");
+        logoBox.className = "w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] aspect-square rounded-full bg-white border border-white/20 flex items-center justify-center overflow-hidden shrink-0 shadow-md";
+
+        if (ch.logo && /^https?:\/\//i.test(ch.logo)) {
+          const img = document.createElement("img");
+          img.src = ch.logo;
+          img.alt = ch.name;
+          img.loading = "lazy";
+          img.className = "w-full h-full object-cover";
+          img.onerror = () => {
+            logoBox.className = "w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] aspect-square rounded-full bg-[#09131d] border border-white/15 flex items-center justify-center overflow-hidden shrink-0 shadow-md";
+            logoBox.innerHTML = `<span class="text-sm font-bold text-slate-200">${getInitials(ch.name)}</span>`;
+          };
+          logoBox.appendChild(img);
+        } else {
+          logoBox.className = "w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] aspect-square rounded-full bg-[#09131d] border border-white/15 flex items-center justify-center overflow-hidden shrink-0 shadow-md";
+          logoBox.innerHTML = `<span class="text-sm font-bold text-red-400">${getInitials(ch.name)}</span>`;
+        }
+
+        const title = document.createElement("div");
+        title.className = "marquee-wrap text-center";
+        const span = document.createElement("span");
+        span.className = ch.name.length > 12
+          ? "marquee-animate text-[11px] sm:text-xs font-bold text-white leading-tight"
+          : "marquee-text text-[11px] sm:text-xs font-bold text-white leading-tight";
+        span.textContent = ch.name;
+        title.appendChild(span);
+
+        card.appendChild(logoBox);
+        card.appendChild(title);
+        card.addEventListener("click", () => {
+          playChannel(ch);
+          if (window.innerWidth < 768) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+
+        channelGrid.appendChild(card);
+      });
+    }
+
+    async function loadChannels() {
+      statusSubtitle.textContent = "চ্যানেল লোড হচ্ছে...";
+      try {
+        const res = await fetch(getPlaylistSource(), { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const parsed = parseM3U(text);
+        if (parsed.length === 0) {
+          channels = [];
+          statusSubtitle.textContent = "কোনো .m3u8 চ্যানেল পাওয়া যায়নি";
+          renderCategories();
+          renderChannels();
+          return;
+        }
+        channels = parsed;
+        statusSubtitle.textContent = `${parsed.length}টি লাইভ চ্যানেল`;
+        renderCategories();
+        renderChannels();
+        if (!currentChannel) {
+          playChannel(channels[0]);
+        }
+      } catch (err) {
+        statusSubtitle.textContent = "লোড ব্যর্থ";
+        renderCategories();
+        renderChannels();
+        showToast("চ্যানেল তালিকা লোড করা যায়নি");
+      }
+    }
+
+    // Event Listeners
+    overlayRetryBtn.addEventListener("click", () => {
+      if (currentChannel) playChannel(currentChannel);
+    });
+    refreshListBtn.addEventListener("click", () => {
+      loadChannels();
+      showToast("রিফ্রেশ হচ্ছে...");
+    });
+    retryLoadBtn.addEventListener("click", () => loadChannels());
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value || "";
+      renderChannels();
+    });
+
+    favCurrentBtn.addEventListener("click", () => {
+      if (!currentChannel) return;
+      const key = getFavKey(currentChannel);
+      if (favorites.has(key)) {
+        favorites.delete(key);
+        showToast("প্রিয় তালিকা থেকে সরানো হয়েছে");
+      } else {
+        favorites.add(key);
+        showToast("প্রিয় তালিকায় যোগ করা হয়েছে");
+      }
+      storage.set("ss_tv_favorites", Array.from(favorites));
+      updateFavIcon();
+      renderCategories();
+      renderChannels();
+    });
+
+    reloadStreamBtn.addEventListener("click", () => {
+      if (currentChannel) {
+        playChannel(currentChannel);
+        showToast("রিলোড হচ্ছে...");
+      }
+    });
+
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+    ctrlFullscreenBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+
+    ctrlPlayPauseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+        showControlsTemporarily(2500);
+      } else {
+        videoEl.pause();
+        showControlsTemporarily(6000);
+      }
+      syncPlayPauseUI();
+    });
+
+    ctrlMuteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      videoEl.muted = !videoEl.muted;
+      syncMuteUI();
+      showControlsTemporarily(2500);
+    });
+
+    ctrlQualityBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleQualityMenu();
+    });
+
+    barQualityBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleQualityMenu();
+    });
+
+    closeQualityMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      qualityMenu.classList.add("hidden");
+    });
+
+    playerWrapper.addEventListener("click", (e) => {
+      if (e.target.closest("#qualityMenu")) return;
+      if (!qualityMenu.classList.contains("hidden")) {
+        qualityMenu.classList.add("hidden");
+        return;
+      }
+      if (customControls.classList.contains("opacity-100")) {
+        hideControls();
+      } else {
+        showControlsTemporarily(2800);
+      }
+    });
+
+    videoEl.addEventListener("play", syncPlayPauseUI);
+    videoEl.addEventListener("pause", () => {
+      syncPlayPauseUI();
+      showControlsTemporarily(6000);
+    });
+    videoEl.addEventListener("volumechange", syncMuteUI);
+
+    // Init
+    loadChannels();
+  </script>
+</body>
+</html>
